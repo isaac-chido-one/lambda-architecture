@@ -56,33 +56,24 @@ lambda-architecture/
 
 > **⚠️ Requisito Estricto de Python:** Se debe utilizar **Python 3.12**. Las librerías de procesamiento de señales y Machine Learning (`wfdb`, `numpy`, `scipy`, `scikit-learn`) dependen de extensiones binarias C compiladas para Python 3.12. Versiones superiores (como 3.13 o 3.14) causarán incompatibilidades binarias al importar NumPy o WFDB. Además, asegúrate de tener Docker Desktop instalado y en ejecución.
 
-### 1. Variables de Entorno
+### 1. Construir contenedores
 
-Copia la plantilla de variables de entorno y ajusta las credenciales si es necesario:
+Ejecuta el siguiente comando para construir contenedores y para iniciar archivos y carpetas de configuración:
 
 ```bash
-cp .env.example .env
+docker compose build
 ```
 
-### 2. Preparar el Entorno e Instalar Dependencias (¡Paso Crítico con Python 3.12!)
+### 2. Variables de Entorno
 
-Para asegurar que todo funcione sin conflictos de versiones, **crea el entorno virtual explícitamente con Python 3.12**:
+Verifica la plantilla de variables de entorno y ajusta las credenciales si es necesario:
 
-```powershell
-# 1. Crear el entorno virtual con Python 3.12
-py -3.12 -m venv venv
-
-# 2. Activar el entorno virtual
-.\venv\Scripts\Activate.ps1
-# (O en CMD clásico: venv\Scripts\activate.bat)
-
-# 3. Instalar las dependencias exactas
-pip install -r requirements.txt
+```bash
+cat .env
 ```
 
 ### 3. Configurar Base de Datos MLflow y Datos Médicos
 
-- Crea un archivo vacío llamado `mlflow.db` en la carpeta `batch/`.
 - Descarga `100.dat` y `100.hea` de [MIT-BIH Arrhythmia Database](https://physionet.org/content/mitdb/1.0.0/).
 - Colócalos en `data/raw/`.
 
@@ -105,32 +96,30 @@ Despues de los 30s puede suceder que kafka no haya iniciado, revisa manualmente 
 ### Paso 2: Entrenar el Modelo *(Requisito para Speed Layer)*
 
 ```bash
-python batch/train_model.py
+docker exec -d lambda_python_env python batch/train_model.py
 ```
 
 ### Paso 3: Levantar la Serving Layer
 
 ```bash
-python serving/query_api.py
+docker exec -d lambda_python_env python serving/query_api.py
 ```
 
 ### Paso 4: Iniciar el Flujo de Datos
 
 ```bash
 # Fuente de Datos
-python data_sources/sensor_simulador.py
+docker exec -d lambda_python_env python data_sources/sensor_simulador.py
 
 # Data Lake
-python streaming/raw_to_datalake.py
+docker exec -d lambda_python_env python streaming/raw_to_datalake.py
 
 # Speed Layer
-python streaming/anomaly_detector.py
+docker exec -d lambda_python_env python streaming/anomaly_detector.py
 
 # Orquestador Batch
-python batch/scheduler.py
+docker exec -d lambda_python_env python batch/scheduler.py
 ```
-
-> **Nota:** Si usas la GUI `main_launcher.py`, puedes omitir el Paso 3 y 4 y controlar los procesos directamente desde la interfaz. Aun asi, se aconseja encarecidamente utilizar los comandos propuestos para tener un mejor entendimiento del funcionamiento de la arquitectura y facilitar la depuración de errores.
 
 ---
 

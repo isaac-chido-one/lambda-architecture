@@ -4,33 +4,38 @@
 
 | Dato | Valor confirmado |
 |---|---|
-| Repositorio, rama y commit evaluado | `https://github.com/jrruiz68/lambda-architecture.git` · Rama: `isaac-r-improvement` · Commit base: `a2ca3352d23c54177fd803e36bf2fa8d7bb72abf` |
-| Cambios locales que debemos conservar | `docker-compose.yml` (contenedor `python-env` con Python 3.12, auto-creación de `.env` y `batch/mlflow.db` con `chmod 666`, compatibilidad con MLflow 3.18, `restart: unless-stopped` en Kafka/ZooKeeper, `TZ=America/Mexico_City`, persistencia de Grafana en `./data/grafana`), `requirements.txt` (`pandas>=2.0.0,<3.0.0`), `batch/train_model.py` (`serialization_format="cloudpickle"`), `.gitignore` (`data/grafana/`), `AGENTS.md` |
+| Repositorio, rama y commit evaluado | `https://github.com/jrruiz68/lambda-architecture.git` · Rama: `master` · Commit: `1aeb489` (fusión de `isaac-r-improvement` sobre `a2ca335`) |
+| Cambios locales que debemos conservar | `README.md` (ajuste local previo en working tree), `tools/doctor.py`, `tests/test_doctor.py`, `docs/laboratorio_llm/PROPUESTA.md`, `docs/laboratorio_llm/PRUEBAS.md`, `docs/laboratorio_llm/IMRPOVEMENTS_PROPOSAL.md`, más los ajustes ya fusionados en `1aeb489` (`docker-compose.yml`, `requirements.txt`, `batch/train_model.py`, `.gitignore`, `AGENTS.md`) |
 | SO y versión; arquitectura CPU | Linux Mint 21 (Vanessa) · Kernel `5.15.0-204-generic` · `x86_64` |
 | Terminal y shell | `bash` en Linux |
-| Python, intérprete y entorno virtual | En contenedor `lambda-architecture-python-env` (`python:3.12`): `/app/venv/bin/python` (Python 3.12 con `venv` auto-creado) |
-| Docker/Compose, WSL o VM | Docker `29.10.0` (build `fdd4b8e`) y `docker compose` en el host Linux |
-| Capacidad del agente | Lectura, edición/escritura de archivos y ejecución de comandos en terminal y Docker comprobadas |
+| Python, intérprete y entorno virtual | Anfitrión: Python `3.10.12` (`/usr/bin/python3`) · Contenedor `lambda-architecture-python-env` (`python:3.12`): Python `3.12.16` (`/app/venv/bin/python`) |
+| Docker/Compose, WSL o VM | Docker `29.10.1` (`c48360f`) y Docker Compose `v2.10.2` en el host Linux |
+| Capacidad del agente | Lectura, edición/escritura de archivos y ejecución en terminal y Docker comprobadas |
 
 ## Estado actual
 
-- **Funciona:** Infraestructura completa en Docker Compose (`zookeeper`, `kafka`, `postgres`, `mlflow`, `grafana`, `init-kafka`, `python-env`), entrenamiento y registro de `model_ecg` v1 en MLflow (`batch/train_model.py`), ingesta de telemetría a Kafka, Data Lake, detección en Speed Layer, agregación en Batch Layer, API FastAPI (`/unified/PACIENTE-100`) y dashboard persistente `Medical_IOT` en Grafana.
-- **Ajustes realizados:** Documentados en [AVANCE_SABADO.md](file:///home/isaac/Documentos/Universidad/Semestre6/ArquitecturaDeSoftware/lambda-architecture/docs/laboratorio_llm/AVANCE_SABADO.md) y [ARQUITECTURA.md](file:///home/isaac/Documentos/Universidad/Semestre6/ArquitecturaDeSoftware/lambda-architecture/docs/laboratorio_llm/ARQUITECTURA.md).
-- **Pruebas ejecutadas:** Entrenamiento de modelo en contenedor (`python batch/train_model.py`), verificación de tablas `cardiac_anomalies` y `vitals_daily_batch` en PostgreSQL, reinicio de Kafka y creación/persistencia del dashboard en Grafana vía API HTTP.
-- **Efectos en las vistas:** Vista estática y dinámica mantienen sus contratos y responsabilidades; la vista física incorpora el contenedor `python-env` (`lambda-architecture-python-env`) y el volumen persistente `./data/grafana`.
-- **Decisión de mejora:** Mejoras de portabilidad, contenerización de Python 3.12, inicialización automática de archivos (`.env`, `batch/mlflow.db`), compatibilidad con MLflow 3.18 / Pandas 2.x y persistencia de Grafana.
-- **Pendientes o límites:** Completar nombre y grupo del estudiante en `AVANCE_SABADO.md` y `REPORTE_INDIVIDUAL.md`.
+- **Funciona:**
+  - Stack Docker Compose completo (`zookeeper`, `kafka`, `postgres`, `mlflow`, `grafana`, `python-env`).
+  - Herramienta de diagnóstico de solo lectura `tools/doctor.py` (salida legible y `--json`) validada en anfitrión y dentro de `lambda-architecture-python-env`.
+  - Suite de 8 pruebas unitarias en `tests/test_doctor.py` pasando en ambos intérpretes (`3.10.12` y `3.12.16`).
+- **Ajustes realizados:** Implementación de la Propuesta 5 (`tools/doctor.py` y `tests/test_doctor.py`) documentada en [PROPUESTA.md](file:///home/isaac/Documentos/Universidad/Semestre6/ArquitecturaDeSoftware/lambda-architecture/docs/laboratorio_llm/PROPUESTA.md) y [PRUEBAS.md](file:///home/isaac/Documentos/Universidad/Semestre6/ArquitecturaDeSoftware/lambda-architecture/docs/laboratorio_llm/PRUEBAS.md).
+- **Pruebas ejecutadas:** `python3 -m unittest discover -s tests -v` (8/8 OK), `docker exec lambda-architecture-python-env python -m unittest discover -s tests -v` (8/8 OK), `python3 tools/doctor.py` (anfitrión) y `docker exec -w /tmp lambda-architecture-python-env python /app/tools/doctor.py --json` (`OK=22, WARN=2, FAIL=0, SKIP=1`, exit `0`).
+- **Efectos en las vistas:** Vista estática incorpora los módulos auxiliares `tools/doctor.py` y `tests/test_doctor.py` sin alterar responsabilidades ni contratos del pipeline Lambda; vistas física y dinámica sin cambios en despliegue ni flujo de datos.
+- **Decisión de mejora:** Propuesta 5 — Script de diagnóstico ejecutable del entorno (`tools/doctor.py`), confirmada por el usuario.
+- **Pendientes o límites:** Solo probado en Linux Mint 21 y contenedor Linux `python:3.12` (no probado en Windows/macOS). Falta completar `docs/laboratorio_llm/REPORTE_INDIVIDUAL.md` y revisar/confirmar el diff antes de hacer commit.
 
 ## Comandos confirmados
 
 | Acción | Directorio y terminal | Comando | Resultado |
 |---|---|---|---|
-| Levantar stack completo | Raíz del repositorio (`bash`) | `docker compose up -d` | Levanta los 7 servicios, crea `.env`, `batch/mlflow.db` y `/app/venv` |
-| Entrenar modelo IsolationForest | Raíz del repositorio (`bash`) | `docker exec -it lambda-architecture-python-env python batch/train_model.py` | Entrena con 6,500 ventanas y registra `model_ecg` v1 en MLflow |
-| Ejecutar componentes Lambda | Raíz del repositorio (`bash`) | `docker exec -it lambda-architecture-python-env python <script>` | Ejecuta `serving/query_api.py`, `data_sources/sensor_simulador.py`, `streaming/raw_to_datalake.py`, `streaming/anomaly_detector.py` y `batch/scheduler.py` |
+| Pruebas unitarias (anfitrión) | Raíz del repositorio (`bash`) | `python3 -m unittest discover -s tests -v` | `Ran 8 tests in 2.826s — OK` |
+| Pruebas unitarias (contenedor Python 3.12) | Raíz del repositorio (`bash`) | `docker exec lambda-architecture-python-env python -m unittest discover -s tests -v` | `Ran 8 tests in 0.065s — OK` |
+| Diagnóstico completo (contenedor) | Raíz del repositorio (`bash`) | `docker exec lambda-architecture-python-env python tools/doctor.py` | `OK=22 \| WARN=2 \| FAIL=0 \| SKIP=1`, código `0` |
+| Diagnóstico JSON desde otra carpeta | Raíz del repositorio (`bash`) | `docker exec -w /tmp lambda-architecture-python-env python /app/tools/doctor.py --json` | JSON válido, `project_root=/app`, código `0` |
+| Diagnóstico desde anfitrión | Raíz del repositorio (`bash`) | `python3 tools/doctor.py` | Verifica Docker CLI/daemon y servicios en `localhost`; detectó `:8000` abierto sin FastAPI activo (`Connection reset by peer` → `FAIL`) |
 
 ## Continuación
 
-**Siguiente tarea:** Revisar `docs/laboratorio_llm/AVANCE_SABADO.md`, completar los datos personales de identificación (Nombre y Grupo) y, si se desea para la entrega final, generar `PORTABILIDAD.md`, `PRUEBAS.md` y `REPORTE_INDIVIDUAL.md`.  
-**Resultado esperado:** `AVANCE_SABADO.md` listo para revisión/entrega.  
-**Última actualización:** 20 de noviembre de 2026.
+**Siguiente tarea:** Revisar `git status` / `git diff`, completar `docs/laboratorio_llm/REPORTE_INDIVIDUAL.md` con los datos personales y el cierre final de la práctica, y crear el commit correspondiente cuando el equipo lo confirme.  
+**Resultado esperado:** Entrega completa con código, pruebas y reporte individual coherentes.  
+**Última actualización:** 3 de diciembre de 2026.

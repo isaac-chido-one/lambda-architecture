@@ -41,9 +41,10 @@ flowchart LR
     GRAF["Grafana Dashboard<br/>Medical_IOT (Puerto 3000)"]
   end
 
-  subgraph Control["Orquestación Auxiliar (Host)"]
+  subgraph Control["Orquestación Auxiliar y Diagnóstico"]
     GUI["Command Center GUI<br/>main_launcher.py"]
     CLEAN["Reset de Entorno<br/>clean_project.py"]
+    DOC["Diagnóstico de Solo Lectura<br/>tools/doctor.py (stdlib)"]
   end
 
   MIT -->|"wfdb.rdrecord('data/raw/100')"| SIM
@@ -79,7 +80,7 @@ flowchart LR
 | **Procesador Diario (Batch Layer)** | Lee todas las muestras del día en el Data Lake, agrupa por `patient_id` (`count`, `mean`, `max`, `min`) y actualiza la vista batch. | `batch/batch_daily_processor.py` (`run_batch_processor`) | `data/datalake/YYYY-MM-DD/raw_ecg.jsonl`. | `INSERT ... ON CONFLICT (fecha, patient_id) DO UPDATE` en tabla `vitals_daily_batch` de PostgreSQL. |
 | **Orquestador Batch** | Ejecuta periódicamente `batch_daily_processor.py` cada 60 segundos como subproceso. | `batch/scheduler.py` (`iniciar_scheduler`, `ejecutar_batch_processor`) | Temporizador `INTERVALO_SEGUNDOS = 60`. | Invocación `subprocess.run([sys.executable, 'batch/batch_daily_processor.py'])`. |
 | **Query API (Serving Layer)** | Expone vistas en tiempo real, batch y unificada (*Lambda Merge*) mediante endpoints HTTP REST. | `serving/query_api.py` (`get_realtime_view`, `get_batch_view`, `get_summary`, `get_unified_view`) | Peticiones HTTP `GET /realtime`, `/batch`, `/summary`, `/unified/{patient_id}`. | Respuestas JSON combinando `vitals_daily_batch` y `cardiac_anomalies`. |
-| **Utilidades de Control** | `main_launcher.py` ofrece una GUI Tkinter para lanzar procesos en el host; `clean_project.py` reinicia tablas, Data Lake, MLflow y tópicos. | `main_launcher.py` (`LambdaCommandCenter`), `clean_project.py` (`main`) | Interacción de usuario / CLI (`--yes`). | Gestión de subprocesos o limpieza de datos de ejecución. |
+| **Utilidades de Control y Diagnóstico** | `main_launcher.py` ofrece una GUI Tkinter para lanzar procesos en el host; `clean_project.py` reinicia tablas, Data Lake, MLflow y tópicos; `tools/doctor.py` audita en solo lectura archivos, módulos, Docker y salud de servicios (con `--json`). | `main_launcher.py` (`LambdaCommandCenter`), `clean_project.py` (`main`), `tools/doctor.py` (`build_report`, `main`) | Interacción de usuario / CLI (`--yes`, `--json`, `--root`). | Gestión de subprocesos, limpieza de datos o reporte de diagnóstico en texto/JSON (`tests/test_doctor.py`). |
 
 ---
 
