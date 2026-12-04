@@ -6,7 +6,7 @@
 kafka-python-ng==2.2.2
 
 # --- Procesamiento de Datos y Matemáticas ---
-pandas>=2.0.0
+pandas>=2.0.0,<3.0.0
 numpy>=1.24.0
 
 # --- Inteligencia Artificial ---

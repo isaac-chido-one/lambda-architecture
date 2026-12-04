@@ -31,6 +31,7 @@ batch/mlflow.db
 # IGNORAR DATOS DE DESARROLLO Y CONTENEDORES
 # ==========================================
 data/postgres/
+data/grafana/
 data/datalake/
 batch/mlruns/
 data/raw/*.dat
