@@ -58,7 +58,8 @@ def train():
         mlflow.sklearn.log_model(
             sk_model=model, 
             artifact_path="model_ecg",
-            registered_model_name="model_ecg" 
+            registered_model_name="model_ecg",
+            serialization_format="cloudpickle"
         )
         print("✅ Modelo entrenado y registrado en MLflow como 'model_ecg'.")
         print(f"   ID del Experimento: {mlflow.active_run().info.run_id}")
